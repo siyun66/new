@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>쿵짝쿵짝! 초등 음악 박자 연습기</title>
+  <style>
+    :root{
+      --bg:#fff7fb;
+      --panel:#ffffff;
+      --ink:#172033;
+      --muted:#6b7280;
+      --line:#e8e1ea;
+      --pink:#ffd6e7;
+      --blue:#35a6de;
+      --blue2:#258bc0;
+      --green:#7fc866;
+      --yellow:#ffd966;
+      --red:#ff6b73;
+      --shadow: 0 16px 40px rgba(38, 45, 65, .12);
+      --radius: 24px;
+    }
+    *{ box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+    html, body{ margin:0; min-height:100%; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; background: radial-gradient(circle at 10% 0%, #ffe6f0, transparent 35%), var(--bg); color:var(--ink); }
+    body{ overflow-x:hidden; }
+    button, input, select, textarea{ font:inherit; }
+    button{ border:0; cursor:pointer; }
+    .app{ width:min(1100px, 100%); margin:0 auto; padding:18px; }
+    .topbar{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:16px 6px 14px; }
+    .brand{ display:flex; align-items:center; gap:12px; min-width:0; }
+    .brandIcon{ width:52px; height:52px; border-radius:18px; background:linear-gradient(135deg, var(--pink), #fff 60%, #daf2ff); display:grid; place-items:center; box-shadow:var(--shadow); font-size:30px; }
+    h1{ margin:0; font-size:clamp(22px, 3vw, 34px); letter-spacing:-.04em; }
+    .subtitle{ color:var(--muted); font-size:14px; margin-top:3px; }
+    
+    .nav{ display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+    .tab{ padding:11px 14px; border-radius:999px; background:#fff; border:1px solid var(--line); color:#334155; box-shadow:0 4px 14px rgba(0,0,0,.04); font-weight:700; }
+    .tab.active{ background:var(--blue); color:white; border-color:transparent; font-weight:800; }
+    
+    .screen{ display:none; }
+    .screen.active{ display:block; animation:fade .18s ease-out; }
+    @keyframes fade{ from{opacity:.4; transform:translateY(4px);} to{opacity:1; transform:none;} }
+    
+    .hero{ background:linear-gradient(135deg, rgba(255,255,255,.92), rgba(255,244,250,.96)); border:1px solid rgba(255,255,255,.8); border-radius:var(--radius); padding:24px; box-shadow:var(--shadow); display:grid; grid-template-columns: 1.2fr 0.8fr; gap:20px; align-items:center; }
+    .hero h2{ font-size:clamp(26px, 4vw, 44px); line-height:1.1; margin:0 0 14px; letter-spacing:-.055em; }
+    .hero p{ color:#475569; line-height:1.7; margin:0 0 18px; font-size:16px; }
+    .heroActions{ display:flex; gap:10px; flex-wrap:wrap; }
+    
+    .primary, .success, .secondary{ padding:13px 18px; border-radius:16px; font-weight:800; box-shadow:0 8px 22px rgba(0,0,0,.09); }
+    .primary{ background:var(--blue); color:white; }
+    .success{ background:var(--green); color:white; }
+    .secondary{ background:white; border:1px solid var(--line); color:#1f2937; }
+    
+    .panel{ background:rgba(255,255,255,.95); border:1px solid rgba(232,225,234,.9); border-radius:var(--radius); box-shadow:var(--shadow); padding:24px; margin-bottom:20px; }
+    
+    /* 메트로놈 & 컨트롤 섹션 */
+    .metro-controls{ display:flex; gap:16px; align-items:center; flex-wrap:wrap; background:#fcf9fc; padding:16px; border-radius:18px; border:1px solid var(--line); margin-bottom:20px; }
+    .bpm-slider{ display:flex; align-items:center; gap:12px; flex:1; min-width:200px; }
+    .bpm-slider input{ flex:1; accent-color: var(--blue); }
+    .bpm-display{ font-size:20px; font-weight:900; color:var(--blue); min-width:80px; }
+    
+    /* 리듬 디스플레이 (악보 대용 프리뷰) */
+    .rhythm-container{ display:flex; flex-direction:column; gap:24px; margin:20px 0; }
+    .rhythm-meta{ display:flex; justify-content:between; align-items:center; }
+    .rhythm-title{ font-size:22px; font-weight:800; color:var(--ink); }
+    
+    .rhythm-track{ display:grid; grid-template-columns: repeat(4, 1fr); gap:14px; background:#fff; padding:20px; border-radius:20px; border:2px solid #f1edf3; position:relative; }
+    .beat-box{ background:#f8fafc; border:2px solid #e2e8f0; border-radius:16px; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:160px; position:relative; transition: all 0.1s ease; }
+    .beat-box.active{ background: #eff9ff; border-color: var(--blue); transform: scale(1.02); box-shadow: 0 4px 12px rgba(53,166,222,0.15); }
+    
+    /* 박자 기호 및 시각 효과 */
+    .note-icon{ font-size:48px; font-weight:bold; margin-bottom:8px; user-select:none; }
+    .note-name{ font-size:14px; color:var(--muted); font-weight:700; }
+    .beat-indicator{ width:12px; height:12px; border-radius:555px; background:#cbd5e1; margin-top:10px; transition: background 0.1s; }
+    .beat-box.active .beat-indicator{ background:var(--blue); }
+    .beat-box.hit-success{ background:#f0fdf4 !important; border-color:var(--green) !important; }
+    
+    /* 리듬 입력 패드 */
+    .practice-area{ text-align:center; margin-top:30px; display:flex; flex-direction:column; align-items:center; gap:16px; }
+    .rhythm-pad{ width:100%; max-width:500px; height:140px; background:linear-gradient(135deg, var(--pink), #ffebf3); border:3px solid #ffccd3; border-radius:24px; font-size:24px; font-weight:900; color:#c93b67; box-shadow:0 12px 28px rgba(233,75,128,0.15); display:grid; place-items:center; cursor:pointer; user-select:none; transition:transform 0.05s; }
+    .rhythm-pad:active{ transform:scale(0.97); background:linear-gradient(135deg, #ffccd3, var(--pink)); }
+    
+    /* 판정 피드백 */
+    .judge-display{ height:40px; font-size:24px; font-weight:900; display:flex; align-items:center; justify-content:center; border-radius:12px; width:200px; }
+    .judge-GOOD { color: var(--green); }
+    .judge-MISS { color: var(--red); }
+    
+    /* 리듬 리스트 아사이드 구조 */
+    .rhythm-layout{ display:grid; grid-template-columns: 1fr 280px; gap:20px; }
+    .side-list{ max-height:420px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+    .side-item{ padding:14px; background:#fff; border:1px solid var(--line); border-radius:14px; cursor:pointer; font-weight:700; text-align:left; transition:all 0.15s; }
+    .side-item:hover, .side-item.active{ background:#fdf4f8; border-color:var(--pink); }
+    .side-item small{ display:block; color:var(--muted); font-weight:500; margin-top:4px; }
+    
+    .teacherBox { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 18px; padding: 14px; margin-top: 14px; }
+    .teacherBox summary { cursor: pointer; font-weight: 900; color: #334155; }
+    .teacherBox p { color: #64748b; line-height: 1.65; margin: 10px 0 0; font-size:14px; }
+
+    @media (max-width: 860px){
+      .topbar{ flex-direction:column; align-items:flex-start; }
+      .nav{ justify-content:flex-start; width:100%; }
+      .hero, .rhythm-layout{ grid-template-columns:1fr; }
+      .rhythm-track{ grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brandIcon">🥁</div>
+        <div>
+          <h1>신나는 박자 연습기</h1>
+          <div class="subtitle">초등 음악 · 메트로놈과 리듬 치기 게임</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="주요 메뉴">
+        <button class="tab active" data-screen="homeScreen">소개</button>
+        <button class="tab" data-screen="practiceScreen" onclick="initAudio()">박자 연습실</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="homeScreen" class="screen active">
+        <div class="hero">
+          <div>
+            <h2>눈으로 보고 듣고<br/>직접 두드리는 리듬 공부</h2>
+            <p>다양한 음표와 쉼표 조합을 메트로놈 소리에 맞춰 직접 치며 배우는 리듬 트레이너 프로그램입니다. 기초 4분음표부터 조금 더 복잡한 8분음표, 쉼표 리듬까지 단계를 높여가며 재미있게 리듬감을 기를 수 있습니다.</p>
+            <div class="heroActions">
+              <button class="primary" onclick="showScreen('practiceScreen'); initAudio();">박자 연습 시작하기</button>
+            </div>
+          </div>
+          <div style="font-size: 80px; text-align: center; user-select: none;">🎵🥁🎶</div>
+        </div>
+        
+        <details class="teacherBox">
+          <summary>교실 수업 활용 팁</summary>
+          <p>① 교사 화면에 띄워 메트로놈을 켜고, 다 함께 리듬 말(예: "타", "티티", "쉬")로 박자를 소리 내어 읽게 하세요.<br>
+          ② 학생들이 개인 태블릿을 이용해 하단의 <b>'분홍색 리듬 패드'</b>를 누르거나 키보드 <b>[Spacebar]</b>를 쳐서 리듬 게임처럼 타이밍 판정(좋아요! / 놓쳤어요)을 직접 해보게 유도하면 참여도가 대폭 올라갑니다.</p>
+        </details>
+      </section>
+
+      <section id="practiceScreen" class="screen">
+        <div class="panel">
+          
+          <div class="metro-controls">
+            <button id="playBtn" class="success" onclick="togglePlay()">▶ 메트로놈 시작</button>
+            <div class="bpm-slider">
+              <label for="bpmRange" style="font-weight: 800; white-space:nowrap;">속도 (BPM)</label>
+              <input type="range" id="bpmRange" min="50" max="140" value="80" oninput="updateBPM(this.value)">
+              <span id="bpmVal" class="bpm-display">80</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="secondary" style="padding:8px 12px; font-size:13px;" onclick="changeVolume(0.1)">🔔 소리 작게</button>
+              <button class="secondary" style="padding:8px 12px; font-size:13px;" onclick="changeVolume(0.5)">🔊 소리 크게</button>
+            </div>
+          </div>
+
+          <div class="rhythm-layout">
+            
+            <div>
+              <div class="rhythm-meta">
+                <div id="rhythmTitle" class="rhythm-title">1단계: 기본 사분음표 박자</div>
+              </div>
+
+              <div id="rhythmTrack" class="rhythm-track">
+                </div>
+
+              <div class="practice-area">
+                <div id="judgeDisplay" class="judge-display">준비 완료!</div>
+                <button id="rhythmPad" class="rhythm-pad">여기나 [스페이스바]를 박자에 맞춰 누르세요! 🥁</button>
+                <div style="font-size: 13px; color: var(--muted); font-weight: 750;">★ 음표가 깜빡이는 정박 타이밍에 맞춰 두드려 보세요!</div>
+              </div>
+            </div>
+
+            <aside>
+              <h3 style="margin:0 0 12px 0; font-size:16px; letter-spacing:-0.02em;">연습 곡 리스트</h3>
+              <div id="rhythmList" class="side-list">
+                </div>
+            </aside>
+
+          </div>
+
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // 오디오 컨텍스트 웹 비프음 생성용
+    let audioCtx = null;
+    let isPlaying = false;
+    let bpm = 80;
+    let currentBeat = 0;
+    let nextNoteTime = 0.0;
+    let timerID = null;
+    const lookahead = 25.0; // 타이머 호출 주기 (ms)
+    const scheduleAheadTime = 0.1; // 스케줄링 미리 내다볼 시간 범위 (s)
+    let volume = 0.3;
+
+    // 리듬 패턴 프리셋 설정 (4박자 기준 구성)
+    // 1 = 정박 타격 필수 음표, 0.5 = 8분음표 후반, 0 = 쉼표(안 쳐도 됨)
+    const rhythmPresets = [
+      {
+        title: "1단계: 기본 사분음표 박자",
+        desc: "기본적인 4분음표 4개로 이뤄진 기본 박자입니다. (타-타-타-타)",
+        pattern: [
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "♩", name: "4분음표", target: [1] }
+        ]
+      },
+      {
+        title: "2단계: 중간에 쉬어가기",
+        desc: "셋째 박자에 쉼표가 숨어있어요! (타-타-쉬고-타)",
+        pattern: [
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "𝄽", name: "4분쉼표", target: [0] },
+          { icon: "♩", name: "4분음표", target: [1] }
+        ]
+      },
+      {
+        title: "3단계: 쪼개지는 팔분음표",
+        desc: "둘째, 넷째 박자가 빠르게 쪼개집니다. (타-티티-타-티티)",
+        pattern: [
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "♫", name: "8분음표 2개", target: [1, 1.5] },
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "♫", name: "8분음표 2개", target: [1, 1.5] }
+        ]
+      },
+      {
+        title: "4단계: 싱코페이션 느낌의 리듬",
+        desc: "조금 더 난이도가 있는 리듬 믹스입니다. (티티-쉬고-타-티티)",
+        pattern: [
+          { icon: "♫", name: "8분음표 2개", target: [1, 1.5] },
+          { icon: "𝄽", name: "4분쉼표", target: [0] },
+          { icon: "♩", name: "4분음표", target: [1] },
+          { icon: "♫", name: "8분음표 2개", target: [1, 1.5] }
+        ]
+      }
+    ];
+
+    let selectedPresetIndex = 0;
+    let hitTimestamps = []; // 유저가 패드를 누른 오디오 타임 스탬프 모음
+
+    function showScreen(id){
+      document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.screen===id));
+    }
+    document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>showScreen(tab.dataset.screen)));
+
+    // 크롬 오디오 정책 우회 구동 초기화
+    function initAudio(){
+      if(!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function renderPresetList() {
+      const listContainer = document.getElementById('rhythmList');
+      listContainer.innerHTML = rhythmPresets.map((p, idx) => `
+        <button class="side-item ${idx === selectedPresetIndex ? 'active' : ''}" onclick="selectPreset(${idx})">
+          <div>${p.title}</div>
+          <small>${p.desc}</small>
+        </button>
+      `).join('');
+    }
+
+    function selectPreset(idx) {
+      selectedPresetIndex = idx;
+      renderPresetList();
+      renderTrack();
+      resetTrackState();
+    }
+
+    function renderTrack() {
+      const trackContainer = document.getElementById('rhythmTrack');
+      const currentPattern = rhythmPresets[selectedPresetIndex].pattern;
+      document.getElementById('rhythmTitle').textContent = rhythmPresets[selectedPresetIndex].title;
+
+      trackContainer.innerHTML = currentPattern.map((p, i) => `
+        <div class="beat-box" id="beat-${i}">
+          <div class="note-icon">${p.icon}</div>
+          <div class="note-name">${p.name}</div>
+          <div class="beat-indicator"></div>
+        </div>
+      `).join('');
+    }
+
+    function updateBPM(val) {
+      bpm = parseInt(val);
+      document.getElementById('bpmVal').textContent = val;
+    }
+
+    function changeVolume(val) {
+      volume = val;
+    }
+
+    // 메트로놈 정밀 타이머 구동 로직
+    function scheduler() {
+      while (nextNoteTime < audioCtx.currentTime + scheduleAheadTime) {
+        scheduleNote(currentBeat, nextNoteTime);
+        nextBeat();
+      }
+      timerID = setTimeout(scheduler, lookahead);
+    }
+
+    function nextBeat() {
+      const secondsPerBeat = 60.0 / bpm;
+      nextNoteTime += secondsPerBeat;
+      currentBeat = (currentBeat + 1) % 4; // 4박자 순환
+    }
+
+    // 메트로놈 전자 비프음 발성기 및 시각 피드백 연동
+    function scheduleNote(beatNumber, time) {
+      // 1. 소리 생성 (Oscillator)
+      const osc = audioCtx.createOscillator();
+      const gainNode = audioCtx.createGain();
+      osc.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      // 첫박은 높은 소리, 나머지 박은 조금 낮은 소리 구분
+      osc.frequency.value = beatNumber === 0 ? 1000 : 600;
+      gainNode.gain.setValueAtTime(volume, time);
+      gainNode.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+      
+      osc.start(time);
+      osc.stop(time + 0.1);
+
+      // 2. 화면 동기화 메인 스레드 호출
+      const secondsPerBeat = 60.0 / bpm;
+      const targetTimeMs = (time - audioCtx.currentTime) * 1000;
+
+      setTimeout(() => {
+        // 모든 박스 활성화 비주얼 초기화
+        document.querySelectorAll('.beat-box').forEach(el => el.classList.remove('active'));
+        
+        const currentBox = document.getElementById(`beat-${beatNumber}`);
+        if(currentBox) {
+          currentBox.classList.add('active');
+        }
+
+        // 현재 박자의 정답 타겟 구하기
+        evaluateBeatWindow(beatNumber, time);
+
+      }, targetTimeMs > 0 ? targetTimeMs : 0);
+    }
+
+    // 해당 박자 타임 도래 시 판정 로직 작동
+    function evaluateBeatWindow(beatNum, idealAudioTime) {
+      const currentPattern = rhythmPresets[selectedPresetIndex].pattern[beatNum];
+      const secondsPerBeat = 60.0 / bpm;
+
+      // 해당 음표가 쉼표(target이 0)인 경우 판정 안 함
+      if(currentPattern.target[0] === 0) return;
+
+      // 윈도우 판정을 위한 지연 검사 (0.25초 뒤 유저의 타격 기록 조사)
+      setTimeout(() => {
+        let isHitSuccess = false;
+
+        // 패턴 내 목표 타격 지점(예: 8분음표면 정박과 반박 두 군데) 확인
+        currentPattern.target.forEach(offset => {
+          // 원래 울렸어야 할 이상적인 절대 오디오 타임 계산
+          const exactTargetTime = idealAudioTime + (offset - 1) * secondsPerBeat;
+          
+          // 사용자가 입력한 기록 중 오차 범위 0.2초 이내 타격이 있는지 필터링
+          const hitSuccess = hitTimestamps.some(t => Math.abs(t - exactTargetTime) < 0.2);
+          if(hitSuccess) isHitSuccess = true;
+        });
+
+        const box = document.getElementById(`beat-${beatNum}`);
+        const display = document.getElementById('judgeDisplay');
+
+        if(isHitSuccess) {
+          if(box) box.classList.add('hit-success');
+          display.textContent = "좋아요! 👍";
+          display.className = "judge-display judge-GOOD";
+          setTimeout(() => box.classList.remove('hit-success'), 200);
+        } else {
+          display.textContent = "놓쳤어요! 😮";
+          display.className = "judge-display judge-MISS";
+        }
+      }, 250);
+    }
+
+    function togglePlay() {
+      initAudio();
+      const btn = document.getElementById('playBtn');
+      if (!isPlaying) {
+        isPlaying = true;
+        btn.textContent = "■ 메트로놈 정지";
+        btn.className = "danger";
+        currentBeat = 0;
+        nextNoteTime = audioCtx.currentTime + 0.05;
+        scheduler();
+      } else {
+        isPlaying = false;
+        btn.textContent = "▶ 메트로놈 시작";
+        btn.className = "success";
+        clearTimeout(timerID);
+        resetTrackState();
+      }
+    }
+
+    function resetTrackState() {
+      document.querySelectorAll('.beat-box').forEach(el => {
+        el.classList.remove('active', 'hit-success');
+      });
+      document.getElementById('judgeDisplay').textContent = "준비 완료!";
+      document.getElementById('judgeDisplay').className = "judge-display";
+      hitTimestamps = [];
+    }
+
+    // 유저 입력 처리 (패드 클릭 및 스페이스바 입력 연동)
+    function handleUserHit(e) {
+      if(e) e.preventDefault();
+      initAudio();
+      
+      if(audioCtx) {
+        hitTimestamps.push(audioCtx.currentTime);
+        // 큐 관리 (너무 옛날 타임스탬프는 메모리 확보를 위해 청소)
+        if(hitTimestamps.length > 30) hitTimestamps.shift();
+      }
+
+      // 타격 시 미세 피드백 소리 작게 출력
+      if(audioCtx) {
+        const osc = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        osc.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        osc.frequency.value = 350;
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.06);
+      }
+    }
+
+    document.getElementById('rhythmPad').addEventListener('mousedown', handleUserHit);
+    document.getElementById('rhythmPad').addEventListener('touchstart', handleUserHit);
+
+    window.addEventListener('keydown', e => {
+      if(e.key === ' ' || e.code === 'Space') {
+        // 박자 연습실 스크린이 열려있을 때만 작동
+        if(document.getElementById('practiceScreen').classList.contains('active')) {
+          e.preventDefault();
+          handleUserHit();
+          const pad = document.getElementById('rhythmPad');
+          pad.style.transform = "scale(0.97)";
+          setTimeout(() => pad.style.transform = "none", 50);
+        }
+      }
+    });
+
+    // 앱 초기화 구동
+    renderPresetList();
+    renderTrack();
+  </script>
+</body>
+</html>
